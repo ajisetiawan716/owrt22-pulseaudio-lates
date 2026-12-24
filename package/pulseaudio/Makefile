@@ -7,7 +7,7 @@ PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.xz
 PKG_SOURCE_URL:=https://freedesktop.org/software/pulseaudio/releases
-PKG_HASH:=053794d6671a3e397d849e478a80b82a63712798c00265737959c0b2e641d58c
+PKG_HASH:=053794d6671a3e397d849e478a80b82a63cb9d8ca296bd35b73317bb5ceb87b5
 
 PKG_MAINTAINER:=Aji Setiawan <ajisetiawan716@users.noreply.github.com>
 PKG_LICENSE:=LGPL-2.1-or-later
