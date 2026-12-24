@@ -9,6 +9,9 @@ on:
       - "package/pulseaudio/**"
       - ".github/workflows/build-pulseaudio.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -76,3 +79,19 @@ jobs:
           name: pulseaudio-17.0-openwrt-22.03.3-armvirt64
           path: dist/
           retention-days: 30
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pulseaudio-17.0-owrt22.03.3
+          name: "PulseAudio 17.0 (OpenWrt 22.03.3 armvirt/64)"
+          body: |
+            Minimal PulseAudio 17.0 build for OpenWrt 22.03.3 (`armvirt/64`, `aarch64_cortex-a53`, `musl`).
+            - Bluetooth-only with native BlueZ 5 HFP/HSP & AT battery telemetry (no oFono)
+            - Built without ALSA, Avahi, X11, or systemd
+            - `pulseaudio-daemon` provides `pulseaudio` for `mpd-full` compatibility
+          files: |
+            dist/ipk/*.ipk
+            dist/tarball/*.tar.gz
+          fail_on_unmatched_files: false
+
