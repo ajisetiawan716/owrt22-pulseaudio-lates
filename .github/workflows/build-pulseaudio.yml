@@ -1,0 +1,78 @@
+name: Build PulseAudio 17.0 (OpenWrt 22.03.3 armvirt/64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "package/pulseaudio/**"
+      - ".github/workflows/build-pulseaudio.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      OPENWRT_VERSION: "22.03.3"
+      SDK_URL: "https://downloads.openwrt.org/releases/22.03.3/targets/armvirt/64/openwrt-sdk-22.03.3-armvirt-64_gcc-11.2.0_musl.Linux-x86_64.tar.xz"
+      SDK_DIR: "openwrt-sdk"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
+            gettext git libncurses5-dev libssl-dev python3 python3-pip \
+            rsync swig unzip zlib1g-dev file wget xz-utils pkg-config ninja-build
+          # Ensure a recent Meson version for PulseAudio 17.0
+          python3 -m pip install --upgrade meson
+
+      - name: Download and extract OpenWrt 22.03.3 armvirt/64 SDK
+        run: |
+          mkdir -p "${SDK_DIR}"
+          wget -qO sdk.tar.xz "${SDK_URL}"
+          tar -xf sdk.tar.xz --strip-components=1 -C "${SDK_DIR}"
+          rm -f sdk.tar.xz
+
+      - name: Update and install SDK feeds (dependencies only)
+        working-directory: ${{ env.SDK_DIR }}
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install libsndfile libltdl libcap dbus sbc bluez-libs
+
+      - name: Inject custom PulseAudio 17.0 package recipe
+        run: |
+          rm -rf "${SDK_DIR}/package/pulseaudio"
+          cp -r package/pulseaudio "${SDK_DIR}/package/pulseaudio"
+
+      - name: Configure and compile PulseAudio 17.0
+        working-directory: ${{ env.SDK_DIR }}
+        run: |
+          make defconfig
+          make package/pulseaudio/compile V=s -j"$(nproc)"
+
+      - name: Collect .ipk packages and fallback tarball
+        run: |
+          mkdir -p dist/ipk dist/tarball
+          find "${SDK_DIR}/bin/packages" -name "pulseaudio-*.ipk" -exec cp {} dist/ipk/ \;
+          ls -lh dist/ipk/
+
+          # Build a ready-to-extract fallback tarball from the package install staging dir
+          STAGING="$(find "${SDK_DIR}/build_dir" -maxdepth 4 -type d -name "ipkg-install" -path "*pulseaudio-17.0*" | head -n 1)"
+          if [ -n "${STAGING}" ]; then
+            tar -czf dist/tarball/pulseaudio-17.0-armvirt64-musl-bt-only.tar.gz -C "${STAGING}" usr
+            ls -lh dist/tarball/
+          else
+            echo "Warning: ipkg-install staging dir not found; skipping fallback tarball."
+          fi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulseaudio-17.0-openwrt-22.03.3-armvirt64
+          path: dist/
+          retention-days: 30
