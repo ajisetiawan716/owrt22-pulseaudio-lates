@@ -45,7 +45,7 @@ jobs:
         working-directory: ${{ env.SDK_DIR }}
         run: |
           ./scripts/feeds update -a
-          ./scripts/feeds install libsndfile libltdl libcap dbus sbc bluez-libs
+          ./scripts/feeds install libsndfile libltdl libcap dbus sbc bluez-libs speexdsp
 
       - name: Inject custom PulseAudio 17.0 package recipe
         run: |

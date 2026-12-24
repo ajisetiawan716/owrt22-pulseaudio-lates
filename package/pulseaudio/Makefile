@@ -28,7 +28,7 @@ endef
 define Package/pulseaudio-daemon
   $(call Package/pulseaudio/Default)
   TITLE:=PulseAudio 17.0 sound server (BT-only, native HFP)
-  DEPENDS:=+libsndfile +libltdl +libpthread +librt +libcap +dbus +sbc +bluez-libs
+  DEPENDS:=+libsndfile +libltdl +libpthread +librt +libcap +dbus +sbc +bluez-libs +libspeexdsp
   PROVIDES:=pulseaudio
   CONFLICTS:=pulseaudio-daemon-avahi
   USERID:=pulse=51:pulse=51
@@ -54,6 +54,7 @@ endef
 
 # Keep Meson configuration minimal: BT-only with native HFP headset backend
 MESON_ARGS += \
+	-Dspeex=enabled \
 	-Ddaemon=true \
 	-Dclient=true \
 	-Dbluez5=enabled \
